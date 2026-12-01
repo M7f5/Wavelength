@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wavelength 心電感應</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 派對桌遊，熱鬧但清楚，一眼就知道現在輪到誰做什麼
+   IDEA: 桌遊裡那台「裝置」：半圓刻度盤、會轉開的遮板、紅色指針
+   PICTURE: 大大的半圓儀表板佔滿上半畫面，兩端題目貼在儀表板兩腳
+   COLOUR and TYPE: 深靛藍機殼、奶油色刻度面、黃橘藍得分區、青綠遮板、紅指針；Noto Sans TC 900 標題
+   LAYOUT: 標題+比分一列，下方儀表板，再下方是該階段的操作面板；窄螢幕直接往下疊 */
+:root{color-scheme:dark;--bg:#1b1f4b;--bg2:#252a63;--ink:#f6f1e6;--mute:#b9b8d6;--face:#f3ead8;--y:#f2b632;--o:#ef7a3a;--b:#3a7bd5;--cover:#1fa5a0;--red:#e0362c;--l:#ff8a65;--r:#6ec6ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#2d3380 0%,var(--bg) 60%);background-color:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(4vw,16px) 6px;max-width:1100px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,38px);font-weight:900;line-height:1.05;margin:0;letter-spacing:.02em}
+h1 small{font-size:15px;font-weight:500;color:var(--mute);margin-left:8px}
+.teams{display:flex;gap:8px;flex-wrap:wrap}
+.team{display:flex;align-items:center;gap:8px;background:var(--bg2);border:2px solid transparent;border-radius:14px;padding:6px 12px}
+.team.on{border-color:var(--y)}
+.team input{width:5.5em;background:none;border:0;color:var(--ink);font:700 16px inherit;font-family:inherit}
+.team b{font-size:24px;font-variant-numeric:tabular-nums;min-width:1.4em;text-align:right}
+main{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+.device{position:relative;max-width:760px;margin:8px auto 0}
+.device svg{width:100%;height:auto;display:block;overflow:visible}
+.ends{display:flex;justify-content:space-between;gap:12px;margin-top:-4px}
+.end{flex:1 1 0;max-width:46%;border-radius:14px;padding:10px 14px;font-weight:900;font-size:clamp(18px,3vw,26px);line-height:1.2}
+.end small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.end.l{background:var(--l);color:#3a120a}.end.r{background:var(--r);color:#062440;text-align:right}
+.end.l span::before{content:"◀ "}.end.r span::after{content:" ▶"}
+.clueShow{text-align:center;font-size:clamp(24px,5vw,40px);font-weight:900;min-height:1.4em;margin:12px 0 0}
+.clueShow span{background:var(--ink);color:var(--bg);padding:2px 18px;border-radius:12px}
+.panel{max-width:760px;margin:16px auto 0;background:var(--bg2);border-radius:20px;padding:18px clamp(14px,3vw,24px);text-align:center}
+.panel p{margin:0 0 12px;color:var(--mute)}
+.panel p strong{color:var(--ink)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+button{font:700 17px "Noto Sans TC",sans-serif;min-height:48px;padding:0 20px;border-radius:14px;border:0;cursor:pointer;background:#3b418a;color:var(--ink);transition:transform .08s}
+button:active{transform:scale(.96)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+button.go{background:var(--y);color:#2a1d00}
+button.big{min-width:120px;font-size:20px}
+button.reveal{background:var(--ink);color:var(--bg);flex:1 1 200px;max-width:320px}
+kbd{font:600 12px ui-monospace,monospace;background:rgba(0,0,0,.25);border-radius:6px;padding:2px 6px;margin-left:6px}
+.clueIn{width:100%;max-width:480px;font:700 20px "Noto Sans TC",sans-serif;padding:12px 16px;border-radius:14px;border:2px solid #4a50a0;background:#14173a;color:var(--ink);margin-bottom:12px;text-align:center}
+.result{font-size:clamp(40px,8vw,64px);font-weight:900;line-height:1;margin:4px 0 8px}
+.custom{margin-top:14px;text-align:left}
+.custom summary{cursor:pointer;color:var(--mute);font-size:14px}
+.custom .row{margin-top:10px}
+.custom input{flex:1 1 140px;font:16px "Noto Sans TC",sans-serif;padding:10px 12px;border-radius:10px;border:2px solid #4a50a0;background:#14173a;color:var(--ink)}
+.hide{display:none!important}
+#cover{transition:transform .9s cubic-bezier(.6,.05,.3,1)}
+#needle{transition:transform .12s ease-out,opacity .3s}
+.foot{max-width:760px;margin:14px auto 0;color:var(--mute);font-size:13px;text-align:center}
+select{font:700 18px "Noto Sans TC",sans-serif;min-height:48px;padding:0 14px;border-radius:12px;border:2px solid #4a50a0;background:#14173a;color:var(--ink)}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;max-width:520px;margin:0 auto 16px;text-align:left}
+.setup label{display:grid;gap:6px;font-weight:700}
+.round{font-size:14px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.rank{list-style:none;padding:0;margin:0 auto 16px;max-width:420px;text-align:left}
+.rank li{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;font-size:20px;font-weight:700}
+.rank li:first-child{background:var(--y);color:#2a1d00;font-size:24px}
+.rank b{font-variant-numeric:tabular-nums}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:9;display:grid;place-items:center}
+#fx canvas{position:absolute;inset:0;width:100%;height:100%}
+.fxBig{font-size:clamp(120px,28vw,240px);line-height:1;animation:pop 1.6s cubic-bezier(.2,1.4,.4,1) forwards;filter:drop-shadow(0 10px 30px rgba(0,0,0,.4))}
+.fxBig .t{display:block;font-size:clamp(28px,6vw,48px);font-weight:900;text-align:center;color:#fff;text-shadow:0 3px 12px rgba(0,0,0,.6)}
+.fxCry{animation:pop 1.8s ease forwards,shake .5s .3s 3}
+.heart{position:absolute;bottom:-60px;font-size:clamp(28px,5vw,44px);animation:rise 2.2s ease-out forwards}
+@keyframes pop{0%{transform:scale(0);opacity:0}25%{transform:scale(1.15);opacity:1}40%{transform:scale(1)}80%{opacity:1}100%{transform:scale(1.05);opacity:0}}
+@keyframes shake{0%,100%{translate:0}25%{translate:-14px}75%{translate:14px}}
+@keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-75vh) scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){#cover,#needle{transition:none}.fxBig,.heart,.fxCry{animation-duration:.01s;animation-iteration-count:1}}
+@media(max-width:600px){.end{max-width:49%;padding:8px 10px}h1 small{display:block;margin:4px 0 0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Wavelength <small>心電感應・猜指針</small></h1>
+  <div class="teams" id="teams"></div>
+</header>
+<main>
+  <div class="device">
+    <svg viewBox="-16 -18 432 232" aria-label="儀表板">
+      <defs><clipPath id="top"><rect x="0" y="0" width="400" height="200"/></clipPath></defs>
+      <path d="M8 200 A192 192 0 0 1 392 200 Z" fill="#0f1236"/>
+      <path d="M18 200 A182 182 0 0 1 382 200 Z" fill="var(--face)"/>
+      <g clip-path="url(#top)"><g id="wedges"></g><g id="ticks"></g>
+        <path id="cover" d="M16 200 A184 184 0 0 1 384 200 Z" fill="var(--cover)" style="transform-origin:200px 200px"/>
+      </g>
+      <g id="scale"></g>
+      <g id="needle" style="transform-origin:200px 200px;opacity:0">
+        <line x1="200" y1="200" x2="200" y2="34" stroke="var(--red)" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="200" cy="34" r="7" fill="var(--red)"/>
+      </g>
+      <circle cx="200" cy="200" r="16" fill="#0f1236"/><circle cx="200" cy="200" r="7" fill="var(--red)"/>
+      <rect x="0" y="200" width="400" height="14" rx="4" fill="#0f1236"/>
+      <g id="gap" style="opacity:0;transition:opacity .4s .6s"></g>
+    </svg>
+    <div class="ends"><div class="end l" id="endL"></div><div class="end r" id="endR"></div></div>
+    <div class="clueShow" id="clueShow"></div>
+  </div>
+
+  <section class="panel" id="pSetup">
+    <div class="result" style="font-size:clamp(26px,5vw,36px)">遊戲設定</div>
+    <div class="setup">
+      <label>幾隊<select id="selTeams"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label>每隊出幾題<select id="selRounds"><option>3</option><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+    </div>
+    <p id="setupInfo"></p>
+    <div class="row"><button class="go big" id="startBtn">開始遊戲<kbd>空白鍵</kbd></button></div>
+  </section>
+
+  <section class="panel hide" id="pReady">
+    <div class="round" id="roundTxt"></div>
+    <div class="result" style="font-size:clamp(26px,5vw,38px)">現在輪到 <span id="readyTeam"></span> 的出題者</div>
+    <p>請出題者到螢幕前，<strong>其他人先別看</strong>。準備好再打開儀表板。</p>
+    <div class="row"><button class="go big" id="openBtn">打開看答案<kbd>空白鍵</kbd></button></div>
+  </section>
+
+  <section class="panel hide" id="pPsychic">
+    <p><strong>出題者</strong>記住藍色區的位置，輸入提示（可不填，用講的也行），然後關起來。</p>
+    <input class="clueIn" id="clueIn" maxlength="40" placeholder="提示，例如：咖啡" autocomplete="off">
+    <div class="row">
+      <button id="newCard">換一張題目</button>
+      <button id="newTarget">換一個位置</button>
+      <button class="go big" id="closeBtn">關起來，開始猜<kbd>Enter</kbd></button>
+    </div>
+    <details class="custom"><summary>自訂兩端題目</summary>
+      <div class="row"><input id="cL" placeholder="左端，例如：冷"><input id="cR" placeholder="右端，例如：熱"><button id="useCustom">使用</button></div>
+    </details>
+  </section>
+
+  <section class="panel hide" id="pGuess">
+    <p>大家討論，把指針轉到你們覺得的位置。按住可連續移動，<kbd>Shift</kbd>+方向鍵一次移 5 格。</p>
+    <div class="row">
+      <button class="big" id="bL" aria-label="指針往左">◀ 左<kbd>←</kbd></button>
+      <button class="reveal big" id="bRev">揭曉答案<kbd>空白鍵</kbd></button>
+      <button class="big" id="bR" aria-label="指針往右">右 ▶<kbd>→</kbd></button>
+    </div>
+  </section>
+
+  <section class="panel hide" id="pReveal">
+    <div class="result" id="result"></div>
+    <p id="resultTxt"></p>
+    <div class="row"><button class="go big" id="next">下一回合<kbd>空白鍵</kbd></button></div>
+  </section>
+
+  <section class="panel hide" id="pEnd">
+    <div class="result" style="font-size:clamp(28px,6vw,44px)">遊戲結束！</div>
+    <ol class="rank" id="rank"></ol>
+    <div class="row"><button class="go big" id="againBtn">再玩一次<kbd>空白鍵</kbd></button></div>
+  </section>
+
+  <p class="foot">計分：藍色正中 4 分、橘色 3 分、黃色 2 分。點隊名可改名。</p>
+</main>
+<div id="fx"></div>
+<script>
+{
+const CARDS=[["冷","熱","Cold","Hot"],["被低估","被高估","Underrated","Overrated"],["爛","好","Bad","Good"],["沒用","有用","Useless","Useful"],["粗糙","光滑","Rough","Smooth"],["正常","怪異","Normal","Weird"],["很難拼寫","很好拼寫","Hard to spell","Easy to spell"],["悲傷的歌","快樂的歌","Sad song","Happy song"],["不健康的食物","健康的食物","Unhealthy food","Healthy food"],["圓的","尖的","Round","Pointy"],["不酷","很酷","Uncool","Cool"],["壞習慣","好習慣","Bad habit","Good habit"],["低熱量","高熱量","Low calorie","High calorie"],["軟","硬","Soft","Hard"],["便宜","昂貴","Cheap","Expensive"],["不重要","重要","Unimportant","Important"],["安靜","吵鬧","Quiet","Loud"],["輕","重","Light","Heavy"],["小眾","主流","Niche","Mainstream"],["難吃","好吃","Tastes bad","Tastes good"],["無聊","刺激","Boring","Exciting"],["被低估的電影","被高估的電影","Underrated movie","Overrated movie"],["危險","安全","Dangerous","Safe"],["容易忘記","令人難忘","Forgettable","Memorable"],["奇幻","科幻","Fantasy","Sci-fi"],["英雄","反派","Hero","Villain"],["暫時的","永久的","Temporary","Permanent"],["很難做到","很容易做到","Hard to do","Easy to do"],["不道德","道德","Unethical","Ethical"],["很臭","很香","Smells bad","Smells good"],["過時","新潮","Old-fashioned","Trendy"],["醜","美","Ugly","Beautiful"],["點心","正餐","Snack","Meal"],["休閒","正式","Casual","Formal"],["常見","稀有","Common","Rare"],["簡單","複雜","Simple","Complex"],["適合小孩","適合大人","For kids","For adults"],["內向的人喜歡","外向的人喜歡","Introverts like","Extroverts like"],["貓派","狗派","Cat person","Dog person"],["合法","違法","Legal","Illegal"],["夏天的東西","冬天的東西","Summer thing","Winter thing"],["乾","濕","Dry","Wet"],["慢","快","Slow","Fast"],["短命","長壽","Short-lived","Long-lived"],["不值得","值得","Not worth it","Worth it"],["低科技","高科技","Low tech","High tech"],["鄉村","城市","Rural","Urban"],["低俗","高雅","Lowbrow","Highbrow"],["不適合當寵物","很適合當寵物","Bad pet","Good pet"],["爛超能力","神超能力","Bad superpower","Good superpower"],["很爛的禮物","很棒的禮物","Bad gift","Good gift"],["小","大","Small","Big"],["弱","強","Weak","Strong"],["惡夢工作","夢幻工作","Nightmare job","Dream job"],["糟糕的初次約會","完美的初次約會","Bad first date","Great first date"],["一個人做","一群人做","Solo activity","Group activity"],["實用","裝飾","Functional","Decorative"],["不舒服","舒服","Uncomfortable","Comfortable"],["不可怕","超可怕","Not scary","Scary"],["被高估的城市","被低估的城市","Overrated city","Underrated city"],["好人","壞人","Good person","Bad person"],["不專業","專業","Unprofessional","Professional"],["靠運氣","靠實力","Luck","Skill"],["快樂","悲傷","Happy","Sad"]];
+
+const $=id=>document.getElementById(id);
+const pt=(v,r)=>{const a=Math.PI*(1-v/100);return[200+r*Math.cos(a),200-r*Math.sin(a)]};
+const wedge=(a,b,r)=>{const[x1,y1]=pt(a,r),[x2,y2]=pt(b,r);return`M200 200 L${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`};
+const BANDS=[[-10,-6,"var(--y)",2],[-6,-2,"var(--o)",3],[-2,2,"var(--b)",4],[2,6,"var(--o)",3],[6,10,"var(--y)",2]];
+const NAMES=["A 隊","B 隊","C 隊","D 隊"];
+let deck=[],card,target=50,guess=50,phase="setup",nTeams=2,perTeam=5,round=0,active=0,score=[],names=NAMES.slice();
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let ticks="";for(let v=0;v<=100;v+=5){const[a,b]=pt(v,182),[c,d]=pt(v,v%25?172:164);ticks+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#0f1236" stroke-opacity=".35" stroke-width="${v%25?1.5:2.5}"/>`}
+$("ticks").innerHTML=ticks;
+let sc="";for(let v=0;v<=100;v+=10){const[a,b]=pt(v,205);sc+=`<text x="${a.toFixed(1)}" y="${b.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="11" font-weight="700" fill="#b9b8d6">${v}</text>`}
+$("scale").innerHTML=sc;
+function showGap(){const d=Math.abs(guess-target),a=Math.min(guess,target),b=Math.max(guess,target);let h="";
+  if(d>0){const[x1,y1]=pt(a,118),[x2,y2]=pt(b,118);h+=`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} A118 118 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="#0f1236" stroke-width="5" stroke-dasharray="2 6" stroke-linecap="round"/>`}
+  const[tx,ty]=pt(target,196),[gx,gy]=pt(guess,196);
+  h+=`<circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="5" fill="var(--b)" stroke="#fff" stroke-width="2"/>`;
+  h+=`<rect x="146" y="140" width="108" height="34" rx="10" fill="#0f1236"/><text x="200" y="158" text-anchor="middle" dominant-baseline="middle" font-size="18" font-weight="900" fill="#fff">差距 ${d}</text>`;
+  h+=`<text x="200" y="128" text-anchor="middle" font-size="11" font-weight="700" fill="#0f1236">答案 ${target}・猜 ${guess}</text>`;
+  $("gap").innerHTML=h}
+function shuffle(){deck=CARDS.map((c,i)=>i);for(let i=deck.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}}
+function drawCard(){if(!deck.length)shuffle();card=CARDS[deck.pop()];showCard()}
+function showCard(){for(const[id,a,b]of[["endL",0,2],["endR",1,3]]){const el=$(id);el.textContent="";const s=document.createElement("span");s.textContent=card[a];el.append(s);
+  if(card[b]){const m=document.createElement("small");m.textContent=card[b];el.append(m)}}}
+function newTarget(){target=4+Math.round(Math.random()*92);$("wedges").innerHTML=BANDS.map(([a,b,c])=>`<path d="${wedge(target+a,target+b,182)}" fill="${c}" stroke="var(--face)" stroke-width="1"/>`).join("")+BANDS.map(([a,b,,n])=>{const[x,y]=pt(target+(a+b)/2,150);return`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" font-size="15" font-weight="900" fill="#fff">${n}</text>`}).join("")}
+function setNeedle(){$("needle").style.transform=`rotate(${(guess-50)*1.8}deg)`}
+function move(d){if(phase!=="guess")return;guess=Math.max(0,Math.min(100,guess+d));setNeedle()}
+function pts(){const d=Math.abs(guess-target);return d<=2?4:d<=6?3:d<=10?2:0}
+function buildTeams(){$("teams").innerHTML="";score=Array(nTeams).fill(0);
+  for(let i=0;i<nTeams;i++){const l=document.createElement("label");l.className="team";l.id="t"+i;
+    const inp=document.createElement("input");inp.value=names[i];inp.setAttribute("aria-label",`隊伍${i+1}名稱`);inp.oninput=()=>{names[i]=inp.value||NAMES[i];render()};
+    const b=document.createElement("b");b.id="s"+i;b.textContent="0";l.append(inp,b);$("teams").append(l)}}
+function setupInfo(){const t=+$("selTeams").value,r=+$("selRounds").value;$("setupInfo").textContent=t===1?`單隊合作模式，共 ${r} 題，看你們能拿幾分。`:`共 ${t*r} 題，各隊輪流出題，每隊 ${r} 題。`}
+function render(){
+  for(const p of["Setup","Ready","Psychic","Guess","Reveal","End"])$("p"+p).classList.toggle("hide",phase!==p.toLowerCase());
+  $("cover").style.transform=phase==="psychic"||phase==="reveal"?"rotate(180deg)":"rotate(0deg)";
+  $("needle").style.opacity=phase==="guess"||phase==="reveal"?1:0;
+  for(let i=0;i<score.length;i++){$("t"+i).classList.toggle("on",i===active&&phase!=="setup"&&phase!=="end");$("s"+i).textContent=score[i]}
+  $("readyTeam").textContent=names[active];
+  $("roundTxt").textContent=`第 ${round+1} / ${nTeams*perTeam} 題`;
+  const clue=$("clueIn").value.trim();$("clueShow").textContent="";
+  if(clue&&(phase==="guess"||phase==="reveal")){const s=document.createElement("span");s.textContent=clue;$("clueShow").append(s)}
+  $("next").firstChild.textContent=round+1>=nTeams*perTeam?"看最終結果":"下一回合";
+}
+function go(p){phase=p;
+  if(p==="setup"){clearFx();$("endL").textContent="";$("endR").textContent="";$("clueIn").value=""}
+  if(p==="ready"){active=round%nTeams;$("clueIn").value="";drawCard();newTarget()}
+  if(p==="psychic")setTimeout(()=>$("clueIn").focus(),50);
+  if(p==="guess"){guess=50;setNeedle();$("clueIn").blur();document.activeElement?.blur?.()}
+  $("gap").style.opacity=p==="reveal"?1:0;
+  if(p==="reveal"){showGap();const n=pts();score[active]+=n;
+    $("result").textContent=n?`+${n} 分`:"0 分";
+    $("resultTxt").textContent=`${names[active]} ${n===4?"完全命中！":n===3?"超接近！":n?"有沾到邊！":"差太遠了…"}（差距 ${Math.abs(guess-target)}）`;
+    revealT=setTimeout(()=>celebrate(n),700)}
+  if(p==="end"){const order=score.map((s,i)=>[names[i],s]).sort((a,b)=>b[1]-a[1]);
+    $("rank").innerHTML="";for(const[n,s]of order){const li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("b");a.textContent=n;b.textContent=s+" 分";li.append(a,b);$("rank").append(li)}
+    celebrate(4)}
+  render()}
+function nextRound(){clearFx();round++;go(round>=nTeams*perTeam?"end":"ready")}
+/* 特效 */
+let fxTimer,raf,revealT;
+function clearFx(){clearTimeout(fxTimer);clearTimeout(revealT);cancelAnimationFrame(raf);$("fx").innerHTML=""}
+function big(ch,txt,cls){const d=document.createElement("div");d.className="fxBig "+(cls||"");d.textContent=ch;const t=document.createElement("span");t.className="t";t.textContent=txt;d.append(t);$("fx").append(d)}
+function celebrate(n){clearFx();const fx=$("fx");
+  if(n===4){if(reduce){big("🎆","完美命中！");}else fireworks()}
+  else if(n===3)big("👍","大讚！");
+  else if(n===2){for(let i=0;i<14;i++){const h=document.createElement("div");h.className="heart";h.textContent="💗";h.style.left=(5+Math.random()*90)+"%";h.style.animationDelay=(Math.random()*.9)+"s";fx.append(h)}}
+  else big("😭","哭哭…","fxCry");
+  fxTimer=setTimeout(clearFx,n===4?3600:2600)}
+function fireworks(){const c=document.createElement("canvas");$("fx").append(c);const x=c.getContext("2d");
+  const W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio,k=devicePixelRatio;
+  const cols=["#f2b632","#ef7a3a","#ff5d8f","#6ec6ff","#7dffb0","#ffffff","#c38bff"],P=[];let t=0;
+  const burst=()=>{const cx=W*(.15+Math.random()*.7),cy=H*(.12+Math.random()*.4),col=cols[Math.random()*cols.length|0],n=70;
+    for(let i=0;i<n;i++){const a=Math.PI*2*i/n,s=(2+Math.random()*4)*k;P.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,c:Math.random()<.2?"#fff":col})}};
+  const step=()=>{t++;if(t<150&&t%18===1)burst();if(t<150&&t%18===9)burst();
+    x.globalCompositeOperation="destination-out";x.fillStyle="rgba(0,0,0,.22)";x.fillRect(0,0,W,H);x.globalCompositeOperation="lighter";
+    for(const p of P){p.vx*=.98;p.vy=p.vy*.98+.06*k;p.x+=p.vx;p.y+=p.vy;p.l-=.012;if(p.l>0){x.globalAlpha=p.l;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,2.4*k,0,7);x.fill()}}
+    x.globalAlpha=1;if(t<220)raf=requestAnimationFrame(step)};
+  big("🎆","完美命中！");raf=requestAnimationFrame(step)}
+/* 綁定 */
+$("selTeams").onchange=$("selRounds").onchange=e=>{setupInfo();e.target.blur()};
+$("startBtn").onclick=()=>{nTeams=+$("selTeams").value;perTeam=+$("selRounds").value;round=0;buildTeams();shuffle();go("ready")};
+$("openBtn").onclick=()=>go("psychic");
+$("newCard").onclick=drawCard;$("newTarget").onclick=newTarget;
+$("closeBtn").onclick=()=>go("guess");
+$("bRev").onclick=()=>go("reveal");$("next").onclick=nextRound;
+$("againBtn").onclick=()=>{score=[];$("teams").innerHTML="";go("setup")};
+$("useCustom").onclick=()=>{const l=$("cL").value.trim(),r=$("cR").value.trim();if(l&&r){card=[l,r];showCard()}};
+let holdT;function hold(btn,d){btn.addEventListener("pointerdown",e=>{e.preventDefault();move(d);clearInterval(holdT);holdT=setTimeout(()=>{holdT=setInterval(()=>move(d),45)},300)});
+  for(const ev of["pointerup","pointerleave","pointercancel"])btn.addEventListener(ev,()=>{clearTimeout(holdT);clearInterval(holdT)})}
+hold($("bL"),-1);hold($("bR"),1);
+document.addEventListener("keydown",e=>{
+  const id=e.target.id,typing=e.target.tagName==="INPUT"||e.target.tagName==="SELECT";
+  const space=e.key===" "||e.code==="Space";
+  if(e.key==="Enter"&&phase==="psychic"&&id!=="cL"&&id!=="cR"){e.preventDefault();go("guess");return}
+  if(typing)return;
+  if(phase==="guess"&&(e.key==="ArrowLeft"||e.key==="ArrowRight")){e.preventDefault();move((e.key==="ArrowLeft"?-1:1)*(e.shiftKey?5:1));return}
+  if(!space)return;
+  e.preventDefault();
+  if(phase==="setup")$("startBtn").click();
+  else if(phase==="ready")go("psychic");
+  else if(phase==="psychic")go("guess");
+  else if(phase==="guess")go("reveal");
+  else if(phase==="reveal")nextRound();
+  else if(phase==="end")$("againBtn").click();
+});
+setupInfo();go("setup");
+}
+</script>
+</body>
+</html>
